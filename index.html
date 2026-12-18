@@ -310,12 +310,18 @@
           <span class="inline-block text-[11px] font-bold uppercase tracking-widest text-teal-700 bg-teal-50 border border-teal-200 px-3 py-1 rounded-full mb-3">
             Módulo em Preparação
           </span>
-          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Guia de Aprendizado</h2>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+            Guia de Aprendizado — <span id="tituloSalaGuia" class="text-teal-700">6º A</span>
+          </h2>
           <p class="text-sm sm:text-base text-slate-500 mt-2 max-w-lg mx-auto">
-            Este espaço está reservado para a nova programação do Guia de Aprendizado que será desenvolvida posteriormente.
+            Este espaço está reservado para a nova programação do Guia de Aprendizado da sala <strong id="subtituloSalaGuia" class="text-slate-700">6º A</strong> (<span id="subtituloAnoGuia">6º Ano</span>), que será desenvolvida posteriormente.
           </p>
         </div>
-        <div class="pt-3">
+        <div class="pt-3 flex flex-wrap items-center justify-center gap-3">
+          <button id="btnVoltarSalasDeGuia" type="button"
+            class="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-xl shadow-sm transition cursor-pointer">
+            ← Voltar para as salas
+          </button>
           <button id="btnVoltarHomeDeGuia" type="button"
             class="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold text-white bg-slate-900 hover:bg-slate-800 rounded-xl shadow-sm transition cursor-pointer">
             ← Voltar ao Início
@@ -347,7 +353,7 @@
           <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
             Salas do <span id="tituloAnoSelecionado" class="text-teal-700">6º Ano</span>
           </h2>
-          <p class="text-sm text-slate-500 mt-1">Selecione uma turma abaixo para acessar as matérias e gerenciar o Plano de Aula Mensal.</p>
+          <p class="text-sm text-slate-500 mt-1"><span id="subtituloModuloSalas">Selecione uma turma abaixo para acessar as matérias e gerenciar o Plano de Aula Mensal.</span></p>
         </div>
 
         <button id="btnAdicionarSala" type="button"
@@ -821,6 +827,7 @@
     let salasPorAno = carregarConfigSalas();
     const ABAS_ANOS = Object.keys(DEFAULT_SALAS_POR_ANO);
 
+    let moduloAtivo = "plano"; // "plano" | "guia"
     let viewAtual = "home"; // "home" | "guiaAprendizado" | "anos" | "salas" | "materias" | "editor"
     let abaAtiva = ABAS_ANOS[0];
     let salaAtiva = salasPorAno[abaAtiva][0];
@@ -953,18 +960,6 @@
       btnPortal.onclick = () => irParaView("home");
       bc.appendChild(btnPortal);
 
-      if (viewAtual === "guiaAprendizado") {
-        const sepG = document.createElement("span");
-        sepG.className = "text-slate-400";
-        sepG.textContent = "›";
-        bc.appendChild(sepG);
-        const spanG = document.createElement("span");
-        spanG.className = "text-teal-700 font-extrabold";
-        spanG.textContent = "Guia de Aprendizado";
-        bc.appendChild(spanG);
-        return;
-      }
-
       if (viewAtual !== "home") {
         const sep0 = document.createElement("span");
         sep0.className = "text-slate-400";
@@ -973,9 +968,9 @@
 
         const btnHome = document.createElement("button");
         btnHome.type = "button";
-        btnHome.textContent = "Plano de Aulas (Séries)";
+        btnHome.textContent = moduloAtivo === "guia" ? "Guia de Aprendizado (Séries)" : "Plano de Aulas (Séries)";
         btnHome.className = viewAtual === "anos"
-          ? "text-blue-700 font-extrabold cursor-default"
+          ? (moduloAtivo === "guia" ? "text-teal-700 font-extrabold cursor-default" : "text-blue-700 font-extrabold cursor-default")
           : "hover:text-blue-700 underline-offset-2 hover:underline cursor-pointer";
         btnHome.onclick = () => irParaView("anos");
         bc.appendChild(btnHome);
@@ -995,6 +990,17 @@
           : "hover:text-blue-700 underline-offset-2 hover:underline cursor-pointer";
         btnAno.onclick = () => irParaView("salas");
         bc.appendChild(btnAno);
+      }
+
+      if (viewAtual === "guiaAprendizado") {
+        const sepG = document.createElement("span");
+        sepG.className = "text-slate-400";
+        sepG.textContent = "›";
+        bc.appendChild(sepG);
+        const spanG = document.createElement("span");
+        spanG.className = "text-teal-700 font-extrabold";
+        spanG.textContent = salaAtiva;
+        bc.appendChild(spanG);
       }
 
       if (viewAtual === "materias" || viewAtual === "editor") {
@@ -1050,6 +1056,13 @@
         renderGridAnos();
       } else if (view === "salas") {
         renderGridSalas();
+      } else if (view === "guiaAprendizado") {
+        const ts = document.getElementById("tituloSalaGuia");
+        const ss = document.getElementById("subtituloSalaGuia");
+        const sa = document.getElementById("subtituloAnoGuia");
+        if (ts) ts.textContent = salaAtiva;
+        if (ss) ss.textContent = salaAtiva;
+        if (sa) sa.textContent = abaAtiva;
       } else if (view === "materias") {
         renderGridMaterias();
       } else if (view === "editor") {
@@ -1099,6 +1112,12 @@
 
     function renderGridSalas() {
       document.getElementById("tituloAnoSelecionado").textContent = abaAtiva;
+      const subModSalas = document.getElementById("subtituloModuloSalas");
+      if (subModSalas) {
+        subModSalas.textContent = moduloAtivo === "guia"
+          ? "Selecione uma turma abaixo para abrir o espaço do Guia de Aprendizado."
+          : "Selecione uma turma abaixo para acessar as matérias e gerenciar o Plano de Aula Mensal.";
+      }
       const grid = document.getElementById("gridSalas");
       grid.innerHTML = "";
 
@@ -1142,13 +1161,17 @@
             <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between w-full">
               <span class="text-xs font-semibold text-slate-500">${escapeAttr(abaAtiva)}</span>
               <span class="inline-flex items-center gap-1 text-xs font-bold text-teal-700 group-hover:translate-x-1 transition">
-                ${temMateriasSeparadas(abaAtiva) ? "Ver matérias" : "Abrir plano"} <span>→</span>
+                ${moduloAtivo === "guia" ? "Abrir guia" : (temMateriasSeparadas(abaAtiva) ? "Ver matérias" : "Abrir plano")} <span>→</span>
               </span>
             </div>
           </div>
         `;
         btn.addEventListener("click", () => {
           salaAtiva = sala;
+          if (moduloAtivo === "guia") {
+            irParaView("guiaAprendizado");
+            return;
+          }
           if (temMateriasSeparadas(abaAtiva)) {
             irParaView("materias");
           } else {
@@ -1161,8 +1184,9 @@
     }
 
     document.getElementById("btnHeaderHome").addEventListener("click", () => irParaView("home"));
-    document.getElementById("btnModuloPlanoAulas")?.addEventListener("click", () => irParaView("anos"));
-    document.getElementById("btnModuloGuiaAprendizado")?.addEventListener("click", () => irParaView("guiaAprendizado"));
+    document.getElementById("btnModuloPlanoAulas")?.addEventListener("click", () => { moduloAtivo = "plano"; irParaView("anos"); });
+    document.getElementById("btnModuloGuiaAprendizado")?.addEventListener("click", () => { moduloAtivo = "guia"; irParaView("anos"); });
+    document.getElementById("btnVoltarSalasDeGuia")?.addEventListener("click", () => irParaView("salas"));
     document.getElementById("btnVoltarHomeDeGuia")?.addEventListener("click", () => irParaView("home"));
     document.getElementById("btnVoltarAnos").addEventListener("click", () => irParaView("anos"));
 
@@ -2297,10 +2321,10 @@
       } = window.docx;
 
       const thinBorder = {
-        top: { style: BorderStyle.SINGLE, size: 4, color: "475569" },
-        bottom: { style: BorderStyle.SINGLE, size: 4, color: "475569" },
-        left: { style: BorderStyle.SINGLE, size: 4, color: "475569" },
-        right: { style: BorderStyle.SINGLE, size: 4, color: "475569" }
+        top: { style: BorderStyle.SINGLE, size: 6, color: "000000" },
+        bottom: { style: BorderStyle.SINGLE, size: 6, color: "000000" },
+        left: { style: BorderStyle.SINGLE, size: 6, color: "000000" },
+        right: { style: BorderStyle.SINGLE, size: 6, color: "000000" }
       };
 
       const cellMargins = { top: 80, bottom: 80, left: 100, right: 100 };
@@ -2309,168 +2333,197 @@
       estado.semanas.forEach((semana, sIdx) => {
         const rows = [];
 
+        // Linha 1: Título "PLANO DE AULA" (colspan = 9)
         rows.push(new TableRow({
           children: [
             new TableCell({
-              columnSpan: 6,
-              shading: { fill: "1E3A8A", type: ShadingType.CLEAR },
+              columnSpan: 9,
+              shading: { fill: "D9E1F2", type: ShadingType.CLEAR },
               borders: thinBorder,
               margins: { top: 100, bottom: 100, left: 120, right: 120 },
-              children: makeParagraphs("PLANO DE AULA", { bold: true, size: 22, color: "FFFFFF", alignment: AlignmentType.CENTER })
+              verticalAlign: VerticalAlign.CENTER,
+              children: makeParagraphs("PLANO DE AULA", { bold: true, size: 22, color: "000000", alignment: AlignmentType.CENTER })
             })
           ]
         }));
 
+        // Linha 2: Cabeçalho institucional (grade de 9 colunas: 2 | 2 | 2 | 1 | 1 | 1)
         rows.push(new TableRow({
-          children: ["ESCOLA", "PROFESSOR", "COMPONENTE CURRICULAR", "TURMA", "MÊS", "BIMESTRE"].map(lbl =>
+          children: [
+            { txt: "ESCOLA", span: 2 },
+            { txt: "PROFESSOR", span: 2 },
+            { txt: "COMPONENTE CURRICULAR", span: 2 },
+            { txt: "TURMA", span: 1 },
+            { txt: "MÊS", span: 1 },
+            { txt: "BIMESTRE", span: 1 }
+          ].map(col =>
             new TableCell({
-              shading: { fill: "E2E8F0", type: ShadingType.CLEAR },
+              columnSpan: col.span,
+              shading: { fill: "F2F2F2", type: ShadingType.CLEAR },
               borders: thinBorder,
               margins: { top: 60, bottom: 60, left: 80, right: 80 },
               verticalAlign: VerticalAlign.CENTER,
-              children: makeParagraphs(lbl, { bold: true, size: 15, color: "0F172A", alignment: AlignmentType.CENTER })
+              children: makeParagraphs(col.txt, { bold: true, size: 15, color: "000000", alignment: AlignmentType.CENTER })
             })
           )
         }));
 
+        // Linha 3: Valores do cabeçalho institucional (grade de 9 colunas: 2 | 2 | 2 | 1 | 1 | 1)
         rows.push(new TableRow({
           children: [
-            estado.escola,
-            estado.professor,
-            estado.componente,
-            estado.turma,
-            estado.mes,
-            estado.bimestre
-          ].map(val =>
+            { val: estado.escola, span: 2 },
+            { val: estado.professor, span: 2 },
+            { val: estado.componente, span: 2 },
+            { val: estado.turma, span: 1 },
+            { val: estado.mes, span: 1 },
+            { val: estado.bimestre, span: 1 }
+          ].map(col =>
             new TableCell({
+              columnSpan: col.span,
               borders: thinBorder,
               margins: cellMargins,
               verticalAlign: VerticalAlign.CENTER,
-              children: makeParagraphs(val || " ", { size: 16, alignment: AlignmentType.CENTER })
+              children: makeParagraphs(col.val || " ", { size: 16, color: "000000", alignment: AlignmentType.CENTER })
             })
           )
         }));
 
+        // Linha 4: SEMANA | valor | AULAS PREVISTAS NA SEMANA | valor | OBSERVAÇÕES | valor (colspan = 4)
         rows.push(new TableRow({
           children: [
             new TableCell({
-              shading: { fill: "E2E8F0", type: ShadingType.CLEAR },
+              columnSpan: 1,
+              shading: { fill: "F2F2F2", type: ShadingType.CLEAR },
               borders: thinBorder,
               margins: cellMargins,
               verticalAlign: VerticalAlign.CENTER,
-              children: makeParagraphs("SEMANA", { bold: true, size: 15, alignment: AlignmentType.CENTER })
+              children: makeParagraphs("SEMANA", { bold: true, size: 15, color: "000000", alignment: AlignmentType.CENTER })
             }),
             new TableCell({
+              columnSpan: 1,
               borders: thinBorder,
               margins: cellMargins,
               verticalAlign: VerticalAlign.CENTER,
-              children: makeParagraphs(semana.periodo || " ", { size: 16, alignment: AlignmentType.CENTER })
+              children: makeParagraphs(semana.periodo || " ", { size: 15, color: "000000", alignment: AlignmentType.CENTER })
             }),
             new TableCell({
-              shading: { fill: "E2E8F0", type: ShadingType.CLEAR },
+              columnSpan: 1,
+              shading: { fill: "F2F2F2", type: ShadingType.CLEAR },
               borders: thinBorder,
               margins: cellMargins,
               verticalAlign: VerticalAlign.CENTER,
-              children: makeParagraphs("AULAS PREVISTAS NA SEMANA", { bold: true, size: 14, alignment: AlignmentType.CENTER })
+              children: makeParagraphs("AULAS PREVISTAS NA SEMANA", { bold: true, size: 13, color: "000000", alignment: AlignmentType.CENTER })
             }),
             new TableCell({
+              columnSpan: 1,
               borders: thinBorder,
               margins: cellMargins,
               verticalAlign: VerticalAlign.CENTER,
-              children: makeParagraphs(semana.aulasPrevistas || " ", { size: 16, alignment: AlignmentType.CENTER })
+              children: makeParagraphs(semana.aulasPrevistas || " ", { size: 15, color: "000000", alignment: AlignmentType.CENTER })
             }),
             new TableCell({
-              shading: { fill: "E2E8F0", type: ShadingType.CLEAR },
+              columnSpan: 1,
+              shading: { fill: "F2F2F2", type: ShadingType.CLEAR },
               borders: thinBorder,
               margins: cellMargins,
               verticalAlign: VerticalAlign.CENTER,
-              children: makeParagraphs("OBSERVAÇÕES", { bold: true, size: 15, alignment: AlignmentType.CENTER })
+              children: makeParagraphs("OBSERVAÇÕES", { bold: true, size: 14, color: "000000", alignment: AlignmentType.CENTER })
             }),
             new TableCell({
+              columnSpan: 4,
               borders: thinBorder,
               margins: cellMargins,
               verticalAlign: VerticalAlign.CENTER,
-              children: makeParagraphs(semana.observacoes || " ", { size: 15, alignment: AlignmentType.LEFT })
+              children: makeParagraphs(semana.observacoes || " ", { size: 15, color: "000000", alignment: AlignmentType.LEFT })
             })
           ]
         }));
 
+        // Linha 5: Cabeçalho das aulas (grade de 9 colunas: 1 | 2 | 1 | 2 | 2 | 1)
+        const aulaColSpans = [1, 2, 1, 2, 2, 1];
         rows.push(new TableRow({
           tableHeader: true,
           children: [
-            { txt: "AULA SEMANAL\n(Data e Horário)", pct: 10 },
-            { txt: "NÚMERO E TÍTULO DO MATERIAL DIGITAL", pct: 18 },
-            { txt: "APRENDIZAGEM ESSENCIAL*", pct: 16 },
-            { txt: "DESENVOLVIMENTO\n(Descrever o passo a passo de cada aula e as metodologias e/ou estratégias utilizadas)", pct: 24 },
-            { txt: "ACOMPANHAMENTO DA APRENDIZAGEM", pct: 16 },
-            { txt: "ACESSIBILIDADE", pct: 16 }
+            { txt: "AULA\nSEMANAL\n(Data e Horário)", span: aulaColSpans[0] },
+            { txt: "NÚMERO E TÍTULO DO MATERIAL DIGITAL", span: aulaColSpans[1] },
+            { txt: "APRENDIZAGEM ESSENCIAL*", span: aulaColSpans[2] },
+            { txt: "DESENVOLVIMENTO\n(Descrever o passo a passo de cada aula e as metodologias e/ou estratégias utilizadas)", span: aulaColSpans[3] },
+            { txt: "ACOMPANHAMENTO DA APRENDIZAGEM", span: aulaColSpans[4] },
+            { txt: "ACESSIBILIDADE", span: aulaColSpans[5] }
           ].map(col =>
             new TableCell({
-              width: { size: col.pct, type: WidthType.PERCENTAGE },
-              shading: { fill: "DBEAFE", type: ShadingType.CLEAR },
+              columnSpan: col.span,
+              shading: { fill: "D9E1F2", type: ShadingType.CLEAR },
               borders: thinBorder,
               margins: { top: 70, bottom: 70, left: 70, right: 70 },
               verticalAlign: VerticalAlign.CENTER,
-              children: makeParagraphs(col.txt, { bold: true, size: 14, color: "0F172A", alignment: AlignmentType.CENTER })
+              children: makeParagraphs(col.txt, { bold: true, size: 13, color: "000000", alignment: AlignmentType.CENTER })
             })
           )
         }));
 
+        // Linhas das aulas / eventos especiais
         semana.aulas.forEach(aula => {
           if (aula.isEventoEspecial) {
             rows.push(new TableRow({
               children: [
                 new TableCell({
+                  columnSpan: 1,
                   borders: thinBorder,
                   margins: cellMargins,
                   verticalAlign: VerticalAlign.CENTER,
-                  children: makeParagraphs(aula.dataHorario || " ", { bold: true, size: 15, alignment: AlignmentType.CENTER })
+                  children: makeParagraphs(aula.dataHorario || " ", { bold: true, size: 14, color: "000000", alignment: AlignmentType.CENTER })
                 }),
-                ...[1, 2, 3, 4, 5].map(() =>
-                  new TableCell({
-                    shading: { fill: "FEF3C7", type: ShadingType.CLEAR },
-                    borders: thinBorder,
-                    margins: cellMargins,
-                    verticalAlign: VerticalAlign.CENTER,
-                    children: makeParagraphs(aula.eventoTexto || " ", { bold: true, size: 15, alignment: AlignmentType.CENTER })
-                  })
-                )
+                new TableCell({
+                  columnSpan: 8,
+                  shading: { fill: "FFF2CC", type: ShadingType.CLEAR },
+                  borders: thinBorder,
+                  margins: cellMargins,
+                  verticalAlign: VerticalAlign.CENTER,
+                  children: makeParagraphs(aula.eventoTexto || " ", { bold: true, size: 15, color: "000000", alignment: AlignmentType.CENTER })
+                })
               ]
             }));
           } else {
             rows.push(new TableRow({
               children: [
                 new TableCell({
+                  columnSpan: aulaColSpans[0],
                   borders: thinBorder,
                   margins: cellMargins,
                   verticalAlign: VerticalAlign.CENTER,
-                  children: makeParagraphs(aula.dataHorario || " ", { size: 15, alignment: AlignmentType.CENTER })
+                  children: makeParagraphs(aula.dataHorario || " ", { size: 14, color: "000000", alignment: AlignmentType.CENTER })
                 }),
                 new TableCell({
+                  columnSpan: aulaColSpans[1],
                   borders: thinBorder,
                   margins: cellMargins,
                   verticalAlign: VerticalAlign.TOP,
-                  children: makeParagraphs(aula.materialDigital || " ", { size: 15 })
+                  children: makeParagraphs(aula.materialDigital || " ", { size: 14, color: "000000" })
                 }),
                 new TableCell({
+                  columnSpan: aulaColSpans[2],
                   borders: thinBorder,
                   margins: cellMargins,
                   verticalAlign: VerticalAlign.TOP,
-                  children: makeParagraphs(aula.aprendizagemEssencial || " ", { size: 15 })
+                  children: makeParagraphs(aula.aprendizagemEssencial || " ", { size: 14, color: "000000" })
                 }),
                 new TableCell({
+                  columnSpan: aulaColSpans[3],
                   borders: thinBorder,
                   margins: cellMargins,
                   verticalAlign: VerticalAlign.TOP,
-                  children: makeParagraphs(aula.desenvolvimento || " ", { size: 15 })
+                  children: makeParagraphs(aula.desenvolvimento || " ", { size: 14, color: "000000" })
                 }),
                 new TableCell({
+                  columnSpan: aulaColSpans[4],
                   borders: thinBorder,
                   margins: { top: 60, bottom: 60, left: 70, right: 70 },
                   verticalAlign: VerticalAlign.TOP,
                   children: buildCheckListParagraphs(OPCOES_ACOMPANHAMENTO, aula.acompanhamento, aula.acompanhamentoOutros)
                 }),
                 new TableCell({
+                  columnSpan: aulaColSpans[5],
                   borders: thinBorder,
                   margins: { top: 60, bottom: 60, left: 70, right: 70 },
                   verticalAlign: VerticalAlign.TOP,
@@ -2497,7 +2550,7 @@
             properties: {
               page: {
                 size: { orientation: PageOrientation.LANDSCAPE },
-                margin: { top: 500, bottom: 500, left: 500, right: 500 }
+                margin: { top: 450, bottom: 450, left: 450, right: 450 }
               }
             },
             children
