@@ -21,16 +21,6 @@
       color: #1e3a8a;
     }
   
-    :root {
-      --brand: #1e3a8a;
-      --brand-dark: #172554;
-      --brand-soft: #eff6ff;
-      --surface: #ffffff;
-      --border: #cbd5e1;
-      --muted: #64748b;
-      --ink: #1e293b;
-    }
-
     /* === BANCO DE DADOS DO CURRÍCULO PRIORIZADO === */
     .btn-curriculo {
       background: #fff; color: var(--brand); border: 1.5px solid var(--brand);
@@ -730,7 +720,7 @@
 
     const STORAGE_KEY_PREFIX = "jtm_plano_aula_v3_";
 
-    let estado = criarEstadoInicial(salaAtiva, materiaAtiva);
+    let estado = criarEstadoInicial(salaAtiva);
 
     function criarAulaPadrao() {
       return {
@@ -1478,7 +1468,7 @@
         const n = parseInt(m[0], 10);
         const pad = String(n).padStart(2, "0");
         const tit = (ab.titulo || "").replace(/\s+/g, " ").trim();
-        if (!tit) return;
+        if (!tit || /^compor e decompor/i.test(tit)) return;
         if (!mapa.has(n)) {
           mapa.set(n, { ...ab, num: n, aula: "Aula " + pad, titulo: tit, aulaFormatada: pad + " - " + tit });
         }
@@ -2304,7 +2294,22 @@
     return String(s || "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   }
 
-  // Navegação e renderização são gerenciadas pelo bloco unificado abaixo.
+  // Alternar para viewCurriculo
+  const btnAbrir = document.getElementById("btnAbrirCurriculo");
+  const bcVoltar = document.getElementById("bcCurriculoVoltar");
+  function showCurriculoView() {
+    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+    const vc = document.getElementById("viewCurriculo");
+    if (vc) vc.classList.add("active");
+    renderDB();
+  }
+  if (btnAbrir) btnAbrir.addEventListener("click", showCurriculoView);
+  if (bcVoltar) bcVoltar.addEventListener("click", (e) => {
+    e.preventDefault();
+    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+    const va = document.getElementById("viewAnos");
+    if (va) va.classList.add("active");
+  });
 
   function renderDB() {
     const db = getDB();
@@ -2411,7 +2416,11 @@
     `;
   }
 
-  // Filtros unificados no bloco abaixo.
+  ["dbFiltroGuia","dbFiltroSerie","dbFiltroBim","dbFiltroTexto"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener("input", renderTabelaResultados);
+    if (el) el.addEventListener("change", renderTabelaResultados);
+  });
 
   // Exportar / Restaurar Backup JSON
   document.getElementById("btnExportarDB")?.addEventListener("click", () => {
@@ -2459,7 +2468,7 @@
       const aulasExtraidas = [];
       let currentSerie = "1º Ano";
       let currentBim = "1º Bimestre";
-      const codRegex = /\b(?:EF\d{2}[A-Z]{2}\d{2}\*?|EM13[A-Z]{3}\d{3}|EM13CO\d{2})\b/g;
+      const codRegex = /(?:EF\d{2}[A-Z]{2}\d{2}\*?|EM13[A-Z]{3}\d{3}|EM13CO\d{2})/g;
 
       for (let i = 1; i <= pdf.numPages; i++) {
         const page = await pdf.getPage(i);
@@ -2480,19 +2489,18 @@
         const aeMatch = text.match(/AE\s*\d+\s*[-–]\s*[^.]+\./g);
         const aeText = aeMatch ? aeMatch[0] : "";
 
-        // Extrai aulas individuais (ex.: "Aula 01 - ...", "1 Aquecimento: ...", "1 - ...")
+        // Extrai aulas individuais (ex.: "Aula 01 - Aquecimento: Sistema de numeração decimal")
         const aulaRegex = /(?:Aula|AULA)\s*0*(\d{1,3})\s*[-–:]\s*([^\n|•]{4,140})|(?:^|\s)0*(\d{1,2})\s+((?:Aquecimento|Desenvolvimento|Consolida[cç][aã]o|Revis[aã]o|Introdu[cç][aã]o|Aprofundamento|Sistematiza[cç][aã]o|Verifica[cç][aã]o|Avalia[cç][aã]o)\s*:[^-–\n|•]{3,110})/gi;
         let matchAula;
         let achouNaPagina = 0;
         while ((matchAula = aulaRegex.exec(text)) !== null) {
           const numRaw = matchAula[1] || matchAula[3];
           const titRaw = matchAula[2] || matchAula[4] || "";
-          const numInt = parseInt(numRaw, 10);
-          if (isNaN(numInt) || numInt <= 0 || numInt > 60) continue;
-          const numPad = String(numInt).padStart(2, "0");
+          const numPad = String(parseInt(numRaw, 10)).padStart(2, "0");
           const titLimpo = titRaw.replace(/\s+/g, " ").trim();
+          // Evita duplicatas idênticas na mesma série/bimestre
           const dup = aulasExtraidas.some(x => x.serie === currentSerie && x.bimestre === currentBim && x.aula === "Aula " + numPad && x.titulo === titLimpo);
-          if (!dup && titLimpo.length >= 4) {
+          if (!dup) {
             aulasExtraidas.push({
               serie: currentSerie,
               bimestre: currentBim,
@@ -2506,14 +2514,14 @@
             achouNaPagina++;
           }
         }
-        // Fallback: salva o texto completo da página (sem cortar em 420 caracteres)
+        // Só usa fallback de texto da página se não encontrou nenhuma aula numerada
         if (achouNaPagina === 0) {
           aulasExtraidas.push({
             serie: currentSerie,
             bimestre: currentBim,
             aula: "Pág. " + i,
             titulo: "Conteúdo (" + currentSerie + " - " + currentBim + ")",
-            conteudo: text.trim(),
+            conteudo: text.slice(0, 420).trim() + (text.length > 420 ? "..." : ""),
             objetivos: "",
             habilidades: habs.join(", "),
             ae: aeText
@@ -2539,7 +2547,7 @@
             bimestre: currentBim,
             aula: "Pág. " + i,
             titulo: "Página " + i + " (" + materia + ")",
-            conteudo: text.trim(),
+            conteudo: text.slice(0, 420) + (text.length > 420 ? "..." : ""),
             objetivos: "",
             habilidades: habs.join(", "),
             ae: aeMatch ? aeMatch[0] : ""
@@ -2636,9 +2644,30 @@
   document.getElementById("btnFecharModalCurriculo")?.addEventListener("click", () => {
     document.getElementById("modalCurriculo").style.display = "none";
   });
-  // Filtros do modal unificados no bloco abaixo.
+  ["mFiltroGuia","mFiltroSerie","mFiltroBim","mFiltroTexto"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener("input", renderModalList);
+    if (el) el.addEventListener("change", renderModalList);
+  });
 
-  // Observer legado (.lesson-card) removido; botão já é renderizado nativamente.
+  // Injeta automaticamente um botão "Buscar no Currículo" nos cartões de aula quando abertos no editor
+  const observer = new MutationObserver(() => {
+    document.querySelectorAll(".lesson-card").forEach(card => {
+      if (card.querySelector(".btn-pick-curriculo")) return;
+      const head = card.querySelector(".lesson-card-head") || card.firstElementChild;
+      if (!head) return;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn-pick-curriculo";
+      btn.textContent = "📚 Buscar no Currículo";
+      btn.addEventListener("click", () => openModalForCard(card));
+      head.appendChild(btn);
+    });
+  });
+  observer.observe(document.body, {childList: true, subtree: true});
+
+  // Expor para uso global se necessário
+  window.__abrirModalCurriculo = openModalForCard;
 })();
 </script>
 
