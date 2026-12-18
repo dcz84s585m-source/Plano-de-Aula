@@ -1396,29 +1396,42 @@
       return semanas;
     }
 
+    function normalizarTextoBusca(str) {
+      return String(str || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .trim();
+    }
+
     function obterAulasDoBanco(disciplinaFiltro, serieFiltro, bimestreFiltro) {
       let db = [];
       try { db = JSON.parse(localStorage.getItem("curriculo_priorizado_db_v1") || "[]"); } catch(e) {}
 
-      const dLow = (disciplinaFiltro || "").toLowerCase().trim();
-      const sLow = (serieFiltro || "").toLowerCase().replace(" ano", "").trim();
-      const bLow = (bimestreFiltro || "").toLowerCase().trim();
-      const etapaAtual = isEnsinoMedio(serieFiltro) ? "ensino médio" : "ensino fundamental";
+      const dLow = normalizarTextoBusca(disciplinaFiltro);
+      const sNum = (String(serieFiltro || "").match(/\d+/) || [""])[0];
+      const bNum = (String(bimestreFiltro || "").match(/\d+/) || [""])[0];
+      const etapaAtual = isEnsinoMedio(serieFiltro) ? "ensino medio" : "ensino fundamental";
 
       const matchDisciplina = (g) => {
-        const gMat = (g.materia || "").toLowerCase().trim();
-        return !dLow || gMat.includes(dLow) || dLow.includes(gMat);
+        if (!dLow) return true;
+        const gMat = normalizarTextoBusca(g.materia);
+        return gMat.includes(dLow) || dLow.includes(gMat);
       };
       const matchEtapa = (g) => {
-        const gEtapa = (g.etapa || "").toLowerCase().trim();
+        const gEtapa = normalizarTextoBusca(g.etapa);
         return !gEtapa || gEtapa === etapaAtual;
       };
       const matchSerie = (a) => {
-        if (!sLow) return true;
-        const aSer = (a.serie || "").toLowerCase().replace(" ano", "").replace("ª série", "").replace("série", "").trim();
-        return aSer === sLow || (a.serie || "").toLowerCase().includes(sLow + "º");
+        if (!sNum) return true;
+        const aNum = (String(a.serie || "").match(/\d+/) || [""])[0];
+        return aNum === sNum;
       };
-      const matchBim = (a) => !bLow || (a.bimestre || "").toLowerCase().includes(bLow);
+      const matchBim = (a) => {
+        if (!bNum) return true;
+        const abNum = (String(a.bimestre || "").match(/\d+/) || [""])[0];
+        return abNum === bNum;
+      };
 
       let res = [];
 
@@ -1442,12 +1455,39 @@
         });
       }
 
-      // 3ª tentativa: apenas disciplina + etapa (sem misturar com outra série/etapa errada)
+      // 3ª tentativa: disciplina + série (ignora etapa se houver divergência no PDF salvo)
+      if (res.length === 0) {
+        db.forEach(g => {
+          if (matchDisciplina(g)) {
+            (g.aulas || []).forEach(a => {
+              if (matchSerie(a)) res.push({ ...a, materia: g.materia, etapa: g.etapa });
+            });
+          }
+        });
+      }
+
+      // 4ª tentativa: disciplina + etapa (todas as séries)
       if (res.length === 0) {
         db.forEach(g => {
           if (matchDisciplina(g) && matchEtapa(g)) {
             (g.aulas || []).forEach(a => res.push({ ...a, materia: g.materia, etapa: g.etapa }));
           }
+        });
+      }
+
+      // 5ª tentativa: apenas disciplina
+      if (res.length === 0) {
+        db.forEach(g => {
+          if (matchDisciplina(g)) {
+            (g.aulas || []).forEach(a => res.push({ ...a, materia: g.materia, etapa: g.etapa }));
+          }
+        });
+      }
+
+      // 6ª tentativa: fallback geral para nunca deixar a lista totalmente vazia
+      if (res.length === 0) {
+        db.forEach(g => {
+          (g.aulas || []).forEach(a => res.push({ ...a, materia: g.materia, etapa: g.etapa }));
         });
       }
 
