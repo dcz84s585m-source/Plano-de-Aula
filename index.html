@@ -21,6 +21,16 @@
       color: #1e3a8a;
     }
   
+    :root {
+      --brand: #1e3a8a;
+      --brand-dark: #172554;
+      --brand-soft: #eff6ff;
+      --surface: #ffffff;
+      --border: #cbd5e1;
+      --muted: #64748b;
+      --ink: #1e293b;
+    }
+
     /* === BANCO DE DADOS DO CURRÍCULO PRIORIZADO === */
     .btn-curriculo {
       background: #fff; color: var(--brand); border: 1.5px solid var(--brand);
@@ -720,7 +730,7 @@
 
     const STORAGE_KEY_PREFIX = "jtm_plano_aula_v3_";
 
-    let estado = criarEstadoInicial(salaAtiva);
+    let estado = criarEstadoInicial(salaAtiva, materiaAtiva);
 
     function criarAulaPadrao() {
       return {
@@ -2294,22 +2304,7 @@
     return String(s || "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   }
 
-  // Alternar para viewCurriculo
-  const btnAbrir = document.getElementById("btnAbrirCurriculo");
-  const bcVoltar = document.getElementById("bcCurriculoVoltar");
-  function showCurriculoView() {
-    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
-    const vc = document.getElementById("viewCurriculo");
-    if (vc) vc.classList.add("active");
-    renderDB();
-  }
-  if (btnAbrir) btnAbrir.addEventListener("click", showCurriculoView);
-  if (bcVoltar) bcVoltar.addEventListener("click", (e) => {
-    e.preventDefault();
-    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
-    const va = document.getElementById("viewAnos");
-    if (va) va.classList.add("active");
-  });
+  // Navegação e renderização são gerenciadas pelo bloco unificado abaixo.
 
   function renderDB() {
     const db = getDB();
@@ -2416,11 +2411,7 @@
     `;
   }
 
-  ["dbFiltroGuia","dbFiltroSerie","dbFiltroBim","dbFiltroTexto"].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.addEventListener("input", renderTabelaResultados);
-    if (el) el.addEventListener("change", renderTabelaResultados);
-  });
+  // Filtros unificados no bloco abaixo.
 
   // Exportar / Restaurar Backup JSON
   document.getElementById("btnExportarDB")?.addEventListener("click", () => {
@@ -2468,7 +2459,7 @@
       const aulasExtraidas = [];
       let currentSerie = "1º Ano";
       let currentBim = "1º Bimestre";
-      const codRegex = /(?:EF\d{2}[A-Z]{2}\d{2}\*?|EM13[A-Z]{3}\d{3}|EM13CO\d{2})/g;
+      const codRegex = /\b(?:EF\d{2}[A-Z]{2}\d{2}\*?|EM13[A-Z]{3}\d{3}|EM13CO\d{2})\b/g;
 
       for (let i = 1; i <= pdf.numPages; i++) {
         const page = await pdf.getPage(i);
@@ -2645,30 +2636,9 @@
   document.getElementById("btnFecharModalCurriculo")?.addEventListener("click", () => {
     document.getElementById("modalCurriculo").style.display = "none";
   });
-  ["mFiltroGuia","mFiltroSerie","mFiltroBim","mFiltroTexto"].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.addEventListener("input", renderModalList);
-    if (el) el.addEventListener("change", renderModalList);
-  });
+  // Filtros do modal unificados no bloco abaixo.
 
-  // Injeta automaticamente um botão "Buscar no Currículo" nos cartões de aula quando abertos no editor
-  const observer = new MutationObserver(() => {
-    document.querySelectorAll(".lesson-card").forEach(card => {
-      if (card.querySelector(".btn-pick-curriculo")) return;
-      const head = card.querySelector(".lesson-card-head") || card.firstElementChild;
-      if (!head) return;
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "btn-pick-curriculo";
-      btn.textContent = "📚 Buscar no Currículo";
-      btn.addEventListener("click", () => openModalForCard(card));
-      head.appendChild(btn);
-    });
-  });
-  observer.observe(document.body, {childList: true, subtree: true});
-
-  // Expor para uso global se necessário
-  window.__abrirModalCurriculo = openModalForCard;
+  // Observer legado (.lesson-card) removido; botão já é renderizado nativamente.
 })();
 </script>
 
